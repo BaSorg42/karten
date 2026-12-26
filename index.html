@@ -30,13 +30,56 @@ form{display:grid;gap:10px}
 .row{display:flex;gap:10px}
 input[type=color]{height:48px;padding:6px}
 [hidden]{display:none!important}
+
+:root{color-scheme:dark;--bg:#0c1220;--fg:#f4f6fb;--panel:#1a2336;--line:#2e3a55;--accent:#7aa8ff}
+body{background:radial-gradient(120% 60% at 50% 0,#22345c,var(--bg) 70%) fixed var(--bg)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+h1{margin:0;font-size:34px;letter-spacing:-.02em}
+#add{width:48px;height:48px;border-radius:50%;padding:0;font-size:30px;line-height:1}
+.card{border-radius:20px;font-size:26px;box-shadow:0 -8px 22px #0009,inset 0 0 0 1px #fff3;transition:transform .15s}
+.card:active{transform:translateY(-10px)}
+.card small{position:absolute;right:18px;bottom:14px;font-size:16px;font-weight:500;opacity:.85}
+.face{border-radius:20px;box-shadow:0 10px 26px #0008}
+button,input,select,.btn{border-radius:14px}
+dialog{border-radius:28px;border:1px solid var(--line);padding:20px;max-height:92vh}
+dialog::backdrop{background:#050913cc;backdrop-filter:blur(8px)}
+dialog[open]{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+#show h2{margin:0 0 14px;text-align:center}
+.code{border-radius:20px;padding:24px 8px}
+#number{letter-spacing:.12em;font-size:19px}
+
+:root{--bg:#000;--panel:#1c1c1e;--line:#2c2c2e;--fg:#fff;--accent:#0a84ff}
+body{background:#000}
+main{max-width:460px}
+h1{font-size:36px;font-weight:800}
+#add{background:#1c1c1e;border:0;color:#fff;width:40px;height:40px;font-size:26px}
+.card{border-radius:14px;margin-bottom:-42%;box-shadow:0 -4px 14px #000c,inset 0 1px 0 #fff4;font-size:24px}
+.card:last-child{margin-bottom:0}
+dialog{width:100%;max-width:100%;height:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0;background:#000;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+dialog[open]{animation:up .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(100%)}}
+dialog>*{max-width:440px;margin-left:auto;margin-right:auto}
+.top{display:flex;justify-content:flex-end;margin-bottom:14px}
+.top button{width:auto;border:0;border-radius:99px;padding:8px 18px;font-weight:600}
+#show h2{display:none}
+.face,#plate{width:100%;aspect-ratio:1.586;border-radius:14px;box-shadow:none;margin-bottom:16px}
+#plate{display:flex;align-items:flex-start;padding:18px;font-size:28px;font-weight:700}
+.code{border-radius:14px;margin-top:0}
+.code svg{width:100%}
+#number{color:#98989f;margin-top:4px}
+#show label.btn,#del{background:#1c1c1e;border:0}
+#show label.btn{display:block;margin-top:28px}
+#del{color:#ff453a}
+.card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card.drag{z-index:5;transition:none;box-shadow:0 14px 30px #000;outline:2px solid var(--accent)}
 </style>
 </head>
 <body>
 <main>
-  <h1>Meine Karten</h1>
+  <header><h1>Meine Karten</h1><button class="primary" id="add" aria-label="Karte hinzufügen">+</button></header>
   <div id="list"></div>
-  <button class="primary" id="add">Karte hinzufügen</button>
 </main>
 
 <dialog id="edit">
@@ -64,12 +107,14 @@ input[type=color]{height:48px;padding:6px}
 </dialog>
 
 <dialog id="show">
+  <div class="top"><button data-close>Fertig</button></div>
   <h2 id="title"></h2>
+  <div id="plate"></div>
   <img class="face" id="face" alt="Vorderseite der Karte" hidden>
   <div class="code" id="code"></div>
   <p id="number" style="text-align:center;word-break:break-all"></p>
   <label class="btn" style="margin-bottom:10px">Foto der Vorderseite ändern<input type="file" id="front2" accept="image/*" hidden></label>
-  <div class="row"><button id="del">Löschen</button><button class="primary" data-close>Fertig</button></div>
+  <div class="row"><button id="del">Karte löschen</button></div>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
@@ -87,14 +132,28 @@ function alertText(t){$('#msg').textContent=t}
 function textColor(hex){const n=parseInt(hex.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>150?'#000':'#fff'}
 function render(){
   const l=$('#list');l.textContent='';
-  if(!cards.length){l.textContent='Noch keine Karte da. Füge deine erste hinzu.';return}
+  if(!cards.length){l.textContent='Noch keine Karte da. Tippe oben auf das Plus.';return}
   cards.forEach((c,i)=>{
     const b=document.createElement('button');
     b.className='card';b.textContent=c.name;
-    b.style.background=c.color;b.style.color=textColor(c.color);
+    b.style.background='linear-gradient(135deg,#ffffff38,#0000 45%,#00000045),'+c.color;b.style.color=textColor(c.color);
+    const n=document.createElement('small');n.textContent='•••• '+c.num.slice(-4);b.append(n);
     if(c.front){b.style.backgroundImage='url('+c.front+')';b.textContent='';b.setAttribute('aria-label',c.name)}
-    b.onclick=()=>open(i);l.append(b);
+    b.onclick=()=>open(i);drag(b,i);l.append(b);
   });
+}
+function drag(b,i){
+  let timer,y=0,dy=0,on=false;
+  b.oncontextmenu=e=>e.preventDefault();
+  b.addEventListener('touchstart',e=>{y=e.touches[0].clientY;dy=0;on=false;timer=setTimeout(()=>{on=true;b.classList.add('drag')},350)},{passive:true});
+  b.addEventListener('touchmove',e=>{dy=e.touches[0].clientY-y;if(!on){if(Math.abs(dy)>8)clearTimeout(timer);return}e.preventDefault();b.style.transform='translateY('+dy+'px) scale(1.03)'},{passive:false});
+  const end=e=>{
+    clearTimeout(timer);if(!on)return;on=false;e.preventDefault();
+    const k=$('#list').children,step=k.length>1?k[1].offsetTop-k[0].offsetTop:1;
+    const to=e.type==='touchcancel'?i:Math.max(0,Math.min(cards.length-1,i+Math.round(dy/step)));
+    cards.splice(to,0,...cards.splice(i,1));save();render();
+  };
+  b.addEventListener('touchend',end);b.addEventListener('touchcancel',end);
 }
 function draw(el,c){
   el.textContent='';
@@ -110,7 +169,8 @@ function draw(el,c){
 function open(i){
   current=i;const c=cards[i];
   $('#title').textContent=c.name;$('#number').textContent=c.num;
-  $('#del').textContent='Löschen';
+  $('#del').textContent='Karte löschen';
+  const pl=$('#plate');pl.hidden=!!c.front;pl.textContent=c.name;pl.style.background=c.color;pl.style.color=textColor(c.color);
   showImg($('#face'),c.front);
   if(!draw($('#code'),c))$('#code').textContent='Code kann nicht erzeugt werden. Prüfe Internet, Nummer und Code-Art.';
   $('#show').showModal();
@@ -129,7 +189,7 @@ $('#f').onsubmit=e=>{
 };
 $('#del').onclick=()=>{
   const b=$('#del');
-  if(b.textContent==='Löschen'){b.textContent='Wirklich löschen';return}
+  if(b.textContent==='Karte löschen'){b.textContent='Wirklich löschen';return}
   cards.splice(current,1);save();render();$('#show').close();
 };
 $('#front').onchange=async e=>{
@@ -140,7 +200,7 @@ $('#front').onchange=async e=>{
 $('#front2').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   const c=cards[current],old=c.front;
-  try{c.front=await shrink(f);if(!save())throw 0;showImg($('#face'),c.front);render()}catch(err){c.front=old;$('#number').textContent='Foto konnte nicht gespeichert werden.'}
+  try{c.front=await shrink(f);if(!save())throw 0;showImg($('#face'),c.front);$('#plate').hidden=true;render()}catch(err){c.front=old;$('#number').textContent='Foto konnte nicht gespeichert werden.'}
   e.target.value='';
 };
 $('#photo').onchange=async e=>{
